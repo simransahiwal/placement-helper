@@ -91,3 +91,10 @@ def check_message(message, model, vectorizer):
     score = float(model.predict_proba(vectorizer.transform([text]))[0, 1])
     flags = red_flags(text)
     return verdict(score, flags, text), score, flags
+
+# ---------- Language check ----------
+def is_supported(message):
+    """The model learned only English letters, so it cannot judge other scripts."""
+    letters = [char for char in message if char.isalpha()]
+    english = [char for char in letters if char.isascii()]
+    return len(letters) > 0 and len(english) / len(letters) >= 0.7
