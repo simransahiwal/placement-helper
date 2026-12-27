@@ -1,6 +1,10 @@
 import html
 import re
 
+
+from pathlib import Path
+
+import joblib
 # ---------- Clean the text ----------
 def clean_text(text):
     text = html.unescape(text)
@@ -57,3 +61,33 @@ ADVICE = {
 def red_flags(message):
     text = re.sub(SAFE_PHRASES, " ", clean_text(message).lower())
     return [name for name, pattern in RED_FLAGS.items() if re.search(pattern, text)]
+
+
+# ---------- Trained model ----------
+MODEL_FOLDER = Path(__file__).parent / "models"
+LONG_TEXT = 600   # in long job ads, one common word such as "pay" is not enough for a warning
+
+
+def load_model():
+    model = joblib.load(MODEL_FOLDER / "scam_model.joblib")
+    vectorizer = joblib.load(MODEL_FOLDER / "vectorizer.joblib")
+    return model, vectorizer
+
+
+# ---------- Final answer ----------
+def verdict(score, flags, text):
+    strong = [flag for flag in flags if flag != PAPERS]   # genuine HR teams ask for papers too
+    if OTP in flags or (score >= 0.5 and strong):
+        return "High risk"
+    if score >= 0.5:
+        return "Be careful"
+    if flags and len(text) <= LONG_TEXT:
+        return "Be careful"
+    return "Low risk"
+
+
+def check_message(message, model, vectorizer):
+    text = clean_text(message)
+    score = float(model.predict_proba(vectorizer.transform([text]))[0, 1])
+    flags = red_flags(text)
+    return verdict(score, flags, text), score, flags
