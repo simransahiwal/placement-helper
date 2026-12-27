@@ -1,4 +1,26 @@
 import streamlit as st
 
-st.title("Placement Helper")
-st.write("Find an internship, check if an offer is real, and understand it before you sign.")
+st.set_page_config(page_title="Placement Helper", page_icon="🎓")
+
+
+def home():
+    st.title("Placement Helper")
+    st.write("Simple tools for students who are looking for a job or internship.")
+
+    with st.container(border=True):
+        st.subheader("Scam Checker")
+        st.write("Got a job message that feels odd? Check it before you reply or pay.")
+        st.page_link(scam_page, label="Check a message", icon="🔎")
+
+    st.subheader("Coming soon")
+    st.markdown(
+        "- **Offer Letter Explainer:** understand the bond, notice period and salary\n"
+        "- **Interview Tracker:** keep all your interview rounds in one place\n"
+        "- **Job Finder:** find openings that match your resume"
+    )
+
+
+home_page = st.Page(home, title="Home", icon="🏠", default=True)
+scam_page = st.Page("pages/1_Scam_Checker.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
+
+st.navigation([home_page, scam_page]).run()
