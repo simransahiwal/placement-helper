@@ -1,10 +1,10 @@
 import html
 import re
-
-
 from pathlib import Path
 
 import joblib
+
+
 # ---------- Clean the text ----------
 def clean_text(text):
     text = html.unescape(text)
@@ -39,13 +39,16 @@ RED_FLAGS = {
         r"\b(send|transfer)\s+(\w+\s+){0,2}(rs|inr|rupees|money)\b",
         r"(\brupaye?\b|\brupees\b|\bpaise\b|\bpaisa\b|(₹|\brs\.?)\s?\d[\d,]*)\s+(\w+\s+){0,2}(bhej\w*|jama|transfer kar\w*)",
         r"\bsend\s+₹",
+        r"\b(send|transfer)\s+(\w+\s+){0,2}\d{3,}(?!\s*(words|mb|kb))",
+        r"\b(on|par|pe)\s+(gpay|google pay|phonepe|paytm)\b",
+        r"\b(gpay|google pay|phonepe|paytm)\s+kar\w*",
     ]),
     OTP: "|".join([
         rf"\b({SHARE}|verify|submit|batao|bhejo)\s+(\w+\s+){{0,3}}{SECRET}\b",
         rf"\b{SECRET}\s+(\w+\s+){{0,2}}(batao|bata|bhejo|bhej|share|send|dijiye)\b",
     ]),
     PAPERS: r"\b(pan(?![ -]india)|aadh?aa?r|cancelled cheque|bank (account )?details|passport)\b",
-    INCOME: r"\b(daily|roz|per day|ghar baithe|work from home|part[- ]time)\b",
+    INCOME: r"^(?=.*\b(daily|roz|per day|ghar baithe)\b)(?=.*(\d{3,}|\bearn|\bkama))",
     CHAT: r"\b(whatsapp|telegram)\b",
 }
 
@@ -76,7 +79,7 @@ def load_model():
 
 # ---------- Final answer ----------
 def verdict(score, flags, text):
-    strong = [flag for flag in flags if flag != PAPERS]   # genuine HR teams ask for papers too
+    strong = [flag for flag in flags if flag not in (PAPERS, CHAT)]   # genuine HR teams do these too
     if OTP in flags or (score >= 0.5 and strong):
         return "High risk"
     if score >= 0.5:
@@ -91,6 +94,7 @@ def check_message(message, model, vectorizer):
     score = float(model.predict_proba(vectorizer.transform([text]))[0, 1])
     flags = red_flags(text)
     return verdict(score, flags, text), score, flags
+
 
 # ---------- Language check ----------
 def is_supported(message):
