@@ -39,7 +39,9 @@ admin_page = st.Page("tools/admin_page.py", title="Admin", icon="🔒", url_path
 page = st.navigation([home_page, interview_page, share_page, scam_page, admin_page])
 
 # Admin button at the top right of every page. The Admin page asks for the password.
-_, right = st.columns([5, 1])
-right.page_link(admin_page, label="Admin", icon="🔒")
+if page.title != "Admin":
+    with st.container(horizontal=True, horizontal_alignment="right"):
+        if st.button("Admin", icon="🔒"):
+            st.switch_page(admin_page)
 
 page.run()
