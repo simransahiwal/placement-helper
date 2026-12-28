@@ -24,8 +24,9 @@ def show(exp):
     """Show one experience with boxes to correct it, and buttons to publish or delete it."""
     key = exp["id"]
     pending = exp["status"] == "pending"
+    is_open = pending or st.session_state.get("open_id") == key     # keep it open after saving
 
-    with st.expander(f"{exp['company']}, {exp['role']}, {exp['interview_date']}", expanded=pending):
+    with st.expander(f"{exp['company']}, {exp['role']}, {exp['interview_date']}", expanded=is_open):
         if exp["ai_note"]:
             st.info(f"AI check: {exp['ai_note']}")
 
@@ -41,24 +42,31 @@ def show(exp):
             if exp["company"] == "" or any(item["text"] == "" for item in exp["stages"]):
                 st.warning("The company and every box need some text.")
             else:
-                with st.spinner("Making chunks and vectors..."):
+                with st.spinner("Saving, please wait..."):
                     get_search().publish(exp)
-                finish("Published. Juniors can see it now.")
+                finish(f"{exp['company']} is saved. Juniors can see it now.", key)
+
+        if st.session_state.get("saved_id") == key:       # message right below the button
+            st.success("Saved. You do not need to click again.", icon="✅")
 
         sure = st.checkbox("I want to delete this", key=f"sure_{key}")
         if st.button("Reject and delete" if pending else "Delete", disabled=not sure, key=f"delete_{key}"):
             get_search().delete(key)
-            finish("Deleted.")
+            finish(f"{exp['company']} is deleted.")
 
 
-def finish(message):
+def finish(message, saved_id=None):
+    """Remember the message, then load the page again with the new data."""
     st.cache_data.clear()                  # show the change on the other pages right away
     st.session_state.admin_message = message
+    st.session_state.saved_id = saved_id
+    st.session_state.open_id = saved_id
     st.rerun()
 
 
+# This message appears in the corner, so it is seen from any part of the page
 if "admin_message" in st.session_state:
-    st.success(st.session_state.pop("admin_message"))
+    st.toast(st.session_state.pop("admin_message"), icon="✅", duration="long")
 
 pending = get_search().list_experiences("pending")
 st.subheader(f"Waiting for approval ({len(pending)})")
@@ -69,3 +77,5 @@ approved = get_search().list_experiences("approved")
 st.subheader(f"Published ({len(approved)})")
 for exp in approved:
     show(exp)
+
+st.session_state.pop("saved_id", None)     # show the saved message only once
