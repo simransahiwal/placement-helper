@@ -10,13 +10,17 @@ def home():
     with st.container(border=True):
         st.subheader("Company Interview Questions")
         st.write("Have an interview soon? See what the company asked your seniors.")
-        st.page_link(interview_page, label="Ask a question", icon="💬")
-        st.page_link(share_page, label="Share your interview", icon="✍️")
+        with st.container(horizontal=True):      # buttons side by side
+            if st.button("Ask a question", icon="💬", type="primary"):
+                st.switch_page(interview_page)
+            if st.button("Share your interview", icon="✍️"):
+                st.switch_page(share_page)
 
     with st.container(border=True):
         st.subheader("Scam Checker")
         st.write("Got a job message that feels odd? Check it before you reply or pay.")
-        st.page_link(scam_page, label="Check a message", icon="🔎")
+        if st.button("Check a message", icon="🔎", type="primary"):
+            st.switch_page(scam_page)
 
     st.subheader("Coming soon")
     st.markdown(
