@@ -4,6 +4,37 @@ from scam_checker import ADVICE, check_message, is_supported, load_model
 from screenshot_reader import read_screenshot
 
 
+# Streamlit's upload box does not accept Ctrl+V, so this small script adds it.
+# It takes the pasted image and puts it in the upload box.
+PASTE_SCRIPT = """
+<script>
+if (!window.pasteReady) {
+  window.pasteReady = true;
+  window.focus();
+  const findBox = () => document.querySelector('[data-testid="stFileUploader"] input[type="file"]');
+
+  document.addEventListener("paste", async (event) => {
+    const image = [...event.clipboardData.files].find((file) => file.type.startsWith("image/"));
+    if (!image) return;                       // normal text paste, do nothing
+
+    if (!findBox()) {                         // Screenshot is not selected yet, so select it
+      const button = [...document.querySelectorAll("button")].find((b) => b.innerText.includes("Screenshot"));
+      if (!button) return;
+      button.click();
+      for (let i = 0; i < 50 && !findBox(); i++) await new Promise((done) => setTimeout(done, 100));
+      if (!findBox()) return;
+    }
+
+    const files = new DataTransfer();
+    files.items.add(image);
+    findBox().files = files.files;
+    findBox().dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+</script>
+"""
+
+
 # Load the model once, not on every click
 @st.cache_resource(show_spinner=False)
 def get_model():
@@ -25,6 +56,7 @@ def check(message):
 
 # ---------- Screen 1: add a message ----------
 def show_input():
+    st.html(PASTE_SCRIPT, unsafe_allow_javascript=True)
     st.write("Got a job or internship message that feels odd? Check it before you reply or pay.")
 
     choice = st.segmented_control(
@@ -33,7 +65,7 @@ def show_input():
     )
 
     if choice == "📷 Screenshot":
-        file = st.file_uploader("Add your screenshot", type=["png", "jpg", "jpeg"])
+        file = st.file_uploader("Add your screenshot, or paste it with Ctrl+V", type=["png", "jpg", "jpeg"])
         if file:
             st.image(file, width=220)
         if st.button("Check message", type="primary", disabled=file is None):
