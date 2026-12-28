@@ -11,6 +11,7 @@ def home():
         st.subheader("Interview Experiences")
         st.write("Have an interview soon? See what seniors were asked in real interviews.")
         st.page_link(interview_page, label="Ask a question", icon="💬")
+        st.page_link(share_page, label="Share your interview", icon="✍️")
 
     with st.container(border=True):
         st.subheader("Scam Checker")
@@ -27,6 +28,8 @@ def home():
 
 home_page = st.Page(home, title="Home", icon="🏠", default=True)
 interview_page = st.Page("tools/interview_page.py", title="Interview Experiences", icon="💬", url_path="Interview_Experiences")
+share_page = st.Page("tools/share_page.py", title="Share Your Interview", icon="✍️", url_path="Share_Interview")
 scam_page = st.Page("tools/scam_page.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
+admin_page = st.Page("tools/admin_page.py", title="Admin", url_path="Admin", visibility="hidden")   # not in the menu
 
-st.navigation([home_page, interview_page, scam_page]).run()
+st.navigation([home_page, interview_page, share_page, scam_page, admin_page]).run()
