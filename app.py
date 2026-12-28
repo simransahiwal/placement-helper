@@ -8,6 +8,11 @@ def home():
     st.write("Simple tools for students who are looking for a job or internship.")
 
     with st.container(border=True):
+        st.subheader("Interview Experiences")
+        st.write("Have an interview soon? See what seniors were asked in real interviews.")
+        st.page_link(interview_page, label="Ask a question", icon="💬")
+
+    with st.container(border=True):
         st.subheader("Scam Checker")
         st.write("Got a job message that feels odd? Check it before you reply or pay.")
         st.page_link(scam_page, label="Check a message", icon="🔎")
@@ -21,6 +26,7 @@ def home():
 
 
 home_page = st.Page(home, title="Home", icon="🏠", default=True)
+interview_page = st.Page("tools/interview_page.py", title="Interview Experiences", icon="💬", url_path="Interview_Experiences")
 scam_page = st.Page("tools/scam_page.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
 
-st.navigation([home_page, scam_page]).run()
+st.navigation([home_page, interview_page, scam_page]).run()
