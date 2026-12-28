@@ -44,17 +44,45 @@ def get_model():
 def check(message):
     """Check the message and remember the result, or show what is wrong with it."""
     if message.strip() == "":
-        st.warning("I could not find any text. Try a clearer screenshot or paste the message as text.")
+        st.warning("The message is empty. Please add some text first.")
     elif not is_supported(message):
         st.warning("I cannot read Hindi script yet. Please type the message in English letters, for example: aapka interview kal hai")
     else:
         with st.spinner("Checking your message..."):
             answer, score, flags = check_message(message, *get_model())
+        st.session_state.pop("scan_text", None)      # forget the screenshot text
+        st.session_state.pop("scan_id", None)
         st.session_state.result = {"message": message, "answer": answer, "score": score, "flags": flags}
         st.rerun()
 
 
 # ---------- Screen 1: add a message ----------
+def show_screenshot_text(file):
+    """Show the text from the screenshot in a box, so the user can correct it before the check."""
+    if st.session_state.get("scan_id") != file.file_id:      # new screenshot, read it only once
+        with st.spinner("Reading your screenshot..."):
+            try:
+                st.session_state.scan_text = read_screenshot(file)
+            except Exception:
+                st.session_state.scan_text = ""
+        st.session_state.scan_id = file.file_id
+
+    left, right = st.columns([1, 2])
+    left.image(file)
+
+    if st.session_state.scan_text == "":
+        right.warning("I could not find any text. Try a clearer screenshot, or choose Text and paste the message.")
+        return
+
+    message = right.text_area(
+        "Text from your screenshot. Correct any wrong word here.",
+        value=st.session_state.scan_text, height=260, key=f"text_{file.file_id}",
+    )
+    if right.button("Check message", type="primary"):
+        st.session_state.last_choice = "📷 Screenshot"
+        check(message)
+
+
 def show_input():
     st.html(PASTE_SCRIPT, unsafe_allow_javascript=True)
     st.write("Got a job or internship message that feels odd? Check it before you reply or pay.")
@@ -67,15 +95,7 @@ def show_input():
     if choice == "📷 Screenshot":
         file = st.file_uploader("Add your screenshot, or paste it with Ctrl+V", type=["png", "jpg", "jpeg"])
         if file:
-            st.image(file, width=220)
-        if st.button("Check message", type="primary", disabled=file is None):
-            st.session_state.last_choice = choice
-            with st.spinner("Reading your screenshot..."):
-                try:
-                    message = read_screenshot(file)
-                except Exception:
-                    message = ""
-            check(message)
+            show_screenshot_text(file)
 
     elif choice == "✏️ Text":
         message = st.text_area("Paste your message (English or Hinglish)", height=180)
@@ -109,7 +129,6 @@ def show_result(result):
 
     with st.expander("See the text I checked"):
         st.text(result["message"])
-        st.caption("Is a word wrong? Choose Check another message, then Text, and paste the correct message.")
 
     if st.button("Check another message", type="primary"):
         del st.session_state.result
