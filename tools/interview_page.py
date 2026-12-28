@@ -1,22 +1,8 @@
 import streamlit as st
 
-from interview_search import InterviewSearch
+from connection import get_companies, get_search
 
 ALL = "All companies"
-
-
-# Connect to the database and Gemini once, not on every click
-@st.cache_resource(show_spinner=False)
-def get_search():
-    return InterviewSearch(
-        st.secrets["GOOGLE_API_KEY"], st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"]
-    )
-
-
-# Read the company list again after 10 minutes, so new companies appear
-@st.cache_data(ttl=600, show_spinner=False)
-def get_companies():
-    return get_search().companies()
 
 
 # Same question again within an hour: use the saved answer and save the free Gemini limit
@@ -35,27 +21,35 @@ except Exception as error:
     st.error("Interview Experiences is not available right now. Please try again later.")
     st.stop()
 
-with st.form("ask_form"):
-    company = st.selectbox("Company", [ALL] + companies)
-    question = st.text_input("Your question", max_chars=200, placeholder="Which topics do they ask in the technical round?")
+company = st.selectbox("Company", [ALL] + companies)
+
+# The question box becomes empty after each question, and the company stays selected
+with st.form("ask_form", clear_on_submit=True):
+    question = st.text_input("Your question", max_chars=200, placeholder="How many rounds are there?").strip()
     asked = st.form_submit_button("Ask", type="primary")
 
-if asked and question.strip() == "":
+if asked and question == "":
     st.warning("Please type a question first.")
 elif asked:
     try:
         with st.spinner("Reading what seniors shared..."):
-            answer, sources = get_answer(question.strip(), company)
+            answer, sources = get_answer(question, company)
+        st.session_state.last = {"question": question, "company": company, "answer": answer, "sources": sources}
     except Exception as error:
         print("Interview Experiences could not answer:", error)
+        st.session_state.pop("last", None)
         st.error("I could not get an answer right now. Please wait a minute and try again.")
-        st.stop()
 
-    st.markdown(answer)
+if "last" in st.session_state:
+    last = st.session_state.last
+    st.subheader(last["question"])
+    st.caption(last["company"])
+    st.markdown(last["answer"])
 
-    if sources:
-        st.subheader("What seniors wrote")
-        for number, row in sources:
+    if last["sources"]:
+        seniors = len({row["experience_id"] for _, row in last["sources"]})
+        st.markdown(f"**What seniors wrote** (from {seniors} {'senior' if seniors == 1 else 'seniors'})")
+        for number, row in last["sources"]:
             with st.expander(f"[{number}] {row['company']}, {row['stage']}, {row['interview_date']}"):
                 st.text(row["content"])
 
