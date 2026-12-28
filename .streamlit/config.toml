@@ -1,5 +1,15 @@
 [theme.light]
-primaryColor = "#2563eb"
+primaryColor = "#1d4ed8"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef2f7"
+textColor = "#0f172a"
+borderColor = "#7c8798"
+showWidgetBorder = true
 
 [theme.dark]
 primaryColor = "#3b82f6"
+backgroundColor = "#111418"
+secondaryBackgroundColor = "#20262e"
+textColor = "#f1f5f9"
+borderColor = "#6b7686"
+showWidgetBorder = true
