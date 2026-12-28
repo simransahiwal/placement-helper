@@ -5,10 +5,16 @@ from connection import get_companies, get_search
 ALL = "All companies"
 
 
-# Same question again within an hour: use the saved answer and save the free Gemini limit
+def simplify(question):
+    """Ignore capital letters, extra spaces and the ending mark, so small changes still match."""
+    return " ".join(question.lower().split()).rstrip(" ?.!")
+
+
+# Same question again within an hour: use the saved answer and save the free Gemini limit.
+# Streamlit compares only simple_question and company. It ignores names that start with "_".
 @st.cache_data(ttl=3600, show_spinner=False)
-def get_answer(question, company):
-    return get_search().ask(question, None if company == ALL else company)
+def get_answer(simple_question, company, _question):
+    return get_search().ask(_question, None if company == ALL else company)
 
 
 st.title("Interview Experiences")
@@ -33,7 +39,7 @@ if asked and question == "":
 elif asked:
     try:
         with st.spinner("Reading what seniors shared..."):
-            answer, sources = get_answer(question, company)
+            answer, sources = get_answer(simplify(question), company, question)
         st.session_state.last = {"question": question, "company": company, "answer": answer, "sources": sources}
     except Exception as error:
         print("Interview Experiences could not answer:", error)
