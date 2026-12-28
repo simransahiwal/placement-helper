@@ -8,8 +8,8 @@ def home():
     st.write("Simple tools for students who are looking for a job or internship.")
 
     with st.container(border=True):
-        st.subheader("Interview Experiences")
-        st.write("Have an interview soon? See what seniors were asked in real interviews.")
+        st.subheader("Company Interview Questions")
+        st.write("Have an interview soon? See what the company asked your seniors.")
         st.page_link(interview_page, label="Ask a question", icon="💬")
         st.page_link(share_page, label="Share your interview", icon="✍️")
 
@@ -27,9 +27,15 @@ def home():
 
 
 home_page = st.Page(home, title="Home", icon="🏠", default=True)
-interview_page = st.Page("tools/interview_page.py", title="Interview Experiences", icon="💬", url_path="Interview_Experiences")
+interview_page = st.Page("tools/interview_page.py", title="Company Interview Questions", icon="💬", url_path="Interview_Questions")
 share_page = st.Page("tools/share_page.py", title="Share Your Interview", icon="✍️", url_path="Share_Interview")
 scam_page = st.Page("tools/scam_page.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
-admin_page = st.Page("tools/admin_page.py", title="Admin", url_path="Admin", visibility="hidden")   # not in the menu
+admin_page = st.Page("tools/admin_page.py", title="Admin", icon="🔒", url_path="Admin", visibility="hidden")
 
-st.navigation([home_page, interview_page, share_page, scam_page, admin_page]).run()
+page = st.navigation([home_page, interview_page, share_page, scam_page, admin_page])
+
+# Admin button at the top right of every page. The Admin page asks for the password.
+_, right = st.columns([5, 1])
+right.page_link(admin_page, label="Admin", icon="🔒")
+
+page.run()
