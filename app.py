@@ -21,6 +21,6 @@ def home():
 
 
 home_page = st.Page(home, title="Home", icon="🏠", default=True)
-scam_page = st.Page("pages/1_Scam_Checker.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
+scam_page = st.Page("tools/scam_page.py", title="Scam Checker", icon="🔎", url_path="Scam_Checker")
 
 st.navigation([home_page, scam_page]).run()
