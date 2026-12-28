@@ -17,14 +17,17 @@ def get_answer(simple_question, company, _question):
     return get_search().ask(_question, None if company == ALL else company)
 
 
-st.title("Interview Experiences")
-st.write("Ask what seniors were asked in real interviews. Answers come only from what they shared.")
+st.title("Company Interview Questions")
+st.write(
+    "Choose a company and ask about its interview: rounds, coding questions, HR questions. "
+    "Answers come only from seniors who gave that interview."
+)
 
 try:
     companies = get_companies()
 except Exception as error:
-    print("Interview Experiences could not start:", error)      # seen only in the app logs
-    st.error("Interview Experiences is not available right now. Please try again later.")
+    print("Interview page could not start:", error)      # seen only in the app logs
+    st.error("This page is not available right now. Please try again later.")
     st.stop()
 
 company = st.selectbox("Company", [ALL] + companies)
@@ -42,7 +45,7 @@ elif asked:
             answer, sources = get_answer(simplify(question), company, question)
         st.session_state.last = {"question": question, "company": company, "answer": answer, "sources": sources}
     except Exception as error:
-        print("Interview Experiences could not answer:", error)
+        print("Interview page could not answer:", error)
         st.session_state.pop("last", None)
         st.error("I could not get an answer right now. Please wait a minute and try again.")
 
