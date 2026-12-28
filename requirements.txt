@@ -2,3 +2,5 @@ streamlit==1.69.0
 scikit-learn==1.6.1
 joblib==1.6.0
 pytesseract==0.3.13
+supabase==2.34.3
+langchain-google-genai==4.6.1
