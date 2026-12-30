@@ -44,7 +44,8 @@ def show(exp):
             else:
                 with st.spinner("Saving, please wait..."):
                     get_search().publish(exp)
-                finish(f"{exp['company']} is saved. Juniors can see it now.", key)
+                # After "Approve" the box closes. After "Save changes" it stays open.
+                finish(f"{exp['company']} is saved. Juniors can see it now.", None if pending else key)
 
         if st.session_state.get("saved_id") == key:       # message right below the button
             st.success("Saved. You do not need to click again.", icon="✅")
