@@ -129,4 +129,27 @@ def show_result(result):
     st.subheader("Before you reply")
     st.markdown(
         "- Find this job on the company's own website.\n"
-        "- Contact the company
+        "- Contact the company using details from that website, not from this message.\n"
+        "- Already paid? Call **1930** or report it at [cybercrime.gov.in](https://cybercrime.gov.in)."
+    )
+
+    with st.expander("See the text I checked"):
+        st.text(result["message"])
+
+    if st.button("Check another message", type="primary"):
+        del st.session_state.result
+        st.rerun()
+
+
+st.title("Scam Checker")
+
+if "result" in st.session_state:
+    show_result(st.session_state.result)
+else:
+    show_input()
+
+st.divider()
+st.caption(
+    "For job and internship messages only, not bank, parcel or bill messages. This tool can be wrong. "
+    "It does not save your message or screenshot, but hide names and phone numbers before you add them."
+)
