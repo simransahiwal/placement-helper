@@ -32,15 +32,24 @@ def find_similar(company, companies):
     return None
 
 
+# ---------- Same role ----------
+def same_role(role, other):
+    """'AI Engineer' and 'ai enginer' are the same role. 'Data Engineer' and 'Data Analyst' are not."""
+    role, other = " ".join(name_words(role)), " ".join(name_words(other))
+    return SequenceMatcher(None, role, other).ratio() >= 0.85
+
+
 # ---------- Same experience, sent two times ----------
 def all_words(exp):
     return set(re.findall(r"\w+", " ".join(item["text"] for item in exp["stages"]).lower()))
 
 
 def find_repeat(exp, others):
-    """Return another experience that has almost the same words, or None."""
+    """Return another experience of the same company and role that has almost the same words, or None."""
     words = all_words(exp)
     for other in others:
+        if not find_same(exp["company"], [other["company"]]) or not same_role(exp["role"], other["role"]):
+            continue
         both, total = words & all_words(other), words | all_words(other)
         if total and len(both) / len(total) >= 0.8:
             return other
