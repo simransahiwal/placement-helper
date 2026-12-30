@@ -3,7 +3,7 @@ import time
 
 import streamlit as st
 
-from connection import get_search
+from connection import get_experiences, get_search
 from duplicates import find_repeat, find_same, find_similar
 
 st.title("Admin")
@@ -19,6 +19,10 @@ if not st.session_state.get("is_admin"):
                 st.rerun()
             st.error("Wrong password.")
     st.stop()
+
+if st.button("Log out", icon="🔒"):
+    del st.session_state.is_admin
+    st.rerun()
 
 
 def use_name(key, name):
@@ -60,7 +64,11 @@ def show(exp):
         ]
         exp["all_rounds"] = st.checkbox("These are all the rounds", exp["all_rounds"], key=f"all_{key}")
 
-        if st.button("Approve" if pending else "Save changes", type="primary", key=f"save_{key}"):
+        buttons = st.container(horizontal=True)
+        save = buttons.button("Approve" if pending else "Save changes", type="primary", key=f"save_{key}")
+        delete = buttons.button("Reject and delete" if pending else "Delete", key=f"delete_{key}")
+
+        if save:
             if exp["company"] == "" or exp["role"] == "" or any(item["text"] == "" for item in exp["stages"]):
                 st.warning("Every box needs some text.")
             else:
@@ -75,18 +83,18 @@ def show(exp):
         if st.session_state.get("saved_id") == key:       # message right below the button
             st.success("Saved. You do not need to click again.", icon="✅")
 
-        sure = st.checkbox("I want to delete this", key=f"sure_{key}")
-        if st.button("Reject and delete" if pending else "Delete", disabled=not sure, key=f"delete_{key}"):
+        if delete:
             get_search().delete(key)
-            finish(f"{exp['company']} is deleted.")
+            finish(f"{exp['company']} is deleted. Deleted by mistake? Press Undo at the top.", deleted=exp)
 
 
-def finish(message, saved_id=None):
-    """Remember the message, then load the page again with the new data."""
+def finish(message, saved_id=None, deleted=None):
+    """Remember the message and the last deleted entry, then load the page again with the new data."""
     st.cache_data.clear()                  # show the change on the other pages right away
     st.session_state.admin_message = message
     st.session_state.saved_id = saved_id
     st.session_state.open_id = saved_id
+    st.session_state.deleted = deleted
     st.rerun()
 
 
@@ -94,8 +102,17 @@ def finish(message, saved_id=None):
 if "admin_message" in st.session_state:
     st.toast(st.session_state.pop("admin_message"), icon="✅", duration="long")
 
-waiting = get_search().list_experiences("pending")
-approved = get_search().list_experiences("approved")
+# One click deletes, so keep the last deleted entry here until the next action
+if st.session_state.get("deleted"):
+    gone = st.session_state.deleted
+    with st.container(border=True, horizontal=True, vertical_alignment="center"):
+        st.write(f"Deleted: {gone['company']}, {gone['role']}")
+        if st.button("Undo", icon="↩️"):
+            get_search().restore(gone)
+            finish(f"{gone['company']} is back. It is waiting for approval.")
+
+waiting = get_experiences("pending")
+approved = get_experiences("approved")
 
 st.subheader(f"Waiting for approval ({len(waiting)})")
 for exp in waiting:
