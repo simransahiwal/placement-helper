@@ -1,6 +1,7 @@
 import streamlit as st
 
 from connection import get_company_roles, get_search
+from messages import show_message
 
 ALL_COMPANIES = "All companies"
 ALL_ROLES = "All roles"
@@ -49,7 +50,7 @@ with st.form("ask_form", clear_on_submit=True):
     asked = st.form_submit_button("Ask", type="primary")
 
 if asked and question == "":
-    st.warning("Please type a question first.")
+    show_message("Please type a question first.")
 elif asked:
     try:
         with st.spinner("Reading what seniors shared..."):
@@ -59,7 +60,7 @@ elif asked:
     except Exception as error:
         print("Interview page could not answer:", error)
         st.session_state.pop("last", None)
-        st.error("I could not get an answer right now. Please wait a minute and try again.")
+        show_message("I could not get an answer right now. Please wait a minute and try again.")
 
 if "last" in st.session_state:
     last = st.session_state.last
