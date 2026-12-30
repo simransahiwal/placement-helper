@@ -42,8 +42,9 @@ except Exception as error:
     st.error("This page is not available right now. Please try again later.")
     st.stop()
 
-company = st.selectbox("Company", companies, index=None, accept_new_options=True,
-                       placeholder="Choose a company or type a new one")
+company = st.text_input("Company", max_chars=60, placeholder="Type the company name")
+if companies:
+    st.caption(f"Already on this website: {', '.join(companies)}. If yours is here, write it the same way.")
 role = st.text_input("Role", max_chars=100, placeholder="Software Engineer Intern")
 
 left, right = st.columns(2)
@@ -68,7 +69,7 @@ st.caption("Do not write names, phone numbers, or anything the company asked you
 agreed = st.checkbox("You can show my experience on this website, without my name")
 
 if st.button("Submit", type="primary"):
-    company, role = (company or "").strip()[:60], role.strip()
+    company, role = " ".join(company.split()), role.strip()
     # Use the same spelling as before, so "dell" and "Dell" stay one company
     company = next((name for name in companies if name.lower() == company.lower()), company)
 
