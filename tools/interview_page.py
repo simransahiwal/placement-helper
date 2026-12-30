@@ -69,8 +69,13 @@ if "last" in st.session_state:
     st.markdown(last["answer"])
 
     if last["sources"]:
+        # One senior can have more than one box, because each round is saved as a separate part
+        parts = len(last["sources"])
         seniors = len({row["experience_id"] for _, row in last["sources"]})
-        st.markdown(f"**What seniors wrote** (from {seniors} {'senior' if seniors == 1 else 'seniors'})")
+        st.markdown(
+            f"**What seniors wrote** ({parts} {'part' if parts == 1 else 'parts'} "
+            f"from {seniors} {'senior' if seniors == 1 else 'seniors'})"
+        )
         for number, row in last["sources"]:
             with st.expander(f"[{number}] {row['company']}, {row['role']}, {row['stage']}, {row['interview_date']}"):
                 st.text(row["content"])
