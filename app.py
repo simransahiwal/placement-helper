@@ -38,6 +38,12 @@ admin_page = st.Page("tools/admin_page.py", title="Admin", icon="🔒", url_path
 
 page = st.navigation([home_page, interview_page, share_page, scam_page, admin_page])
 
+# When the user moves to another page, forget the old answer or message, so every page opens fresh
+if st.session_state.get("open_page") != page.title:
+    for key in ["last", "shared", "result", "scan_text", "scan_id", "deleted"]:
+        st.session_state.pop(key, None)
+    st.session_state.open_page = page.title
+
 # Admin button at the top right of every page. The Admin page asks for the password.
 if page.title != "Admin":
     with st.container(horizontal=True, horizontal_alignment="right"):
