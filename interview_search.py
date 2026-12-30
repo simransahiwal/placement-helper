@@ -60,6 +60,12 @@ class TextCheck(BaseModel):
         return ". ".join(problems) or "Looks fine"
 
 
+class SeniorAnswer(BaseModel):
+    """The AI first finds the useful experiences, and only then writes the answer."""
+    useful: list[int] = Field(description="Numbers of all experiences that mention the topic of the question. Empty if there is none.")
+    answer: str = Field(description="The answer, written only from the useful experiences")
+
+
 def private_details(text):
     """Return what must be removed before the text can be saved."""
     found = []
@@ -93,6 +99,7 @@ class InterviewSearch:
         )
         self.llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", google_api_key=google_key)
         self.checker = self.llm.with_structured_output(TextCheck)
+        self.writer = self.llm.with_structured_output(SeniorAnswer)
 
     # ---------- Seniors: save an experience ----------
     def submit(self, company, role, interview_date, stages, all_rounds):
@@ -180,6 +187,7 @@ class InterviewSearch:
             for i, row in enumerate(found, start=1)
         )
         prompt = ANSWER_PROMPT.format(no_answer=NO_ANSWER, context=context, question=question)
-        answer = self.llm.invoke(prompt).text
+        result = self.writer.invoke(prompt)
+        answer = result.answer if result.useful else NO_ANSWER
         sources = [(i, row) for i, row in enumerate(found, start=1) if f"[{i}]" in answer]
         return answer, sources
