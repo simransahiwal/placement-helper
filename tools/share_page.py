@@ -3,6 +3,7 @@ from datetime import date
 import streamlit as st
 
 from connection import get_companies, get_search
+from duplicates import find_same
 from interview_search import private_details
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
@@ -70,8 +71,8 @@ agreed = st.checkbox("You can show my experience on this website, without my nam
 
 if st.button("Submit", type="primary"):
     company, role = " ".join(company.split()), role.strip()
-    # Use the same spelling as before, so "dell" and "Dell" stay one company
-    company = next((name for name in companies if name.lower() == company.lower()), company)
+    # Use the same spelling as before, so "dell" and "Dell Pvt Ltd" both become "Dell"
+    company = find_same(company, companies) or company
 
     stages = [{"stage": "Online assessment", "text": online_test.strip()}] if online_test.strip() else []
     stages += [{"stage": name, "text": text} for name, text in zip(round_names, round_texts)]
