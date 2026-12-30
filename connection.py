@@ -11,7 +11,12 @@ def get_search():
     )
 
 
-# Read the company list again after 10 minutes, so new companies appear
+# Read the lists again after 10 minutes, so new companies and roles appear
 @st.cache_data(ttl=600, show_spinner=False)
 def get_companies():
     return get_search().companies()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def get_company_roles():
+    return get_search().company_roles()
