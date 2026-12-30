@@ -5,6 +5,7 @@ import streamlit as st
 
 from connection import get_experiences, get_search
 from duplicates import find_repeat, find_same, find_similar
+from messages import show_message
 
 st.title("Admin")
 
@@ -17,7 +18,7 @@ if not st.session_state.get("is_admin"):
             if hmac.compare_digest(password.encode(), st.secrets["ADMIN_PASSWORD"].encode()):
                 st.session_state.is_admin = True
                 st.rerun()
-            st.error("Wrong password.")
+            show_message("Wrong password.")
     st.stop()
 
 if st.button("Log out", icon="🔒"):
@@ -70,7 +71,7 @@ def show(exp):
 
         if save:
             if exp["company"] == "" or exp["role"] == "" or any(item["text"] == "" for item in exp["stages"]):
-                st.warning("Every box needs some text.")
+                show_message("Every box needs some text.")
             else:
                 # Use the same spelling as before, so the lists do not show one name two times
                 exp["company"] = find_same(exp["company"], names) or exp["company"]
@@ -78,29 +79,25 @@ def show(exp):
                 with st.spinner("Saving, please wait..."):
                     get_search().publish(exp)
                 # After "Approve" the box closes. After "Save changes" it stays open.
-                finish(f"{exp['company']} is saved. Juniors can see it now.", None if pending else key)
-
-        if st.session_state.get("saved_id") == key:       # message right below the button
-            st.success("Saved. You do not need to click again.", icon="✅")
+                finish(f"{exp['company']} is saved. Juniors can see it now.", open_id=None if pending else key)
 
         if delete:
             get_search().delete(key)
             finish(f"{exp['company']} is deleted. Deleted by mistake? Press Undo at the top.", deleted=exp)
 
 
-def finish(message, saved_id=None, deleted=None):
+def finish(message, open_id=None, deleted=None):
     """Remember the message and the last deleted entry, then load the page again with the new data."""
     st.cache_data.clear()                  # show the change on the other pages right away
     st.session_state.admin_message = message
-    st.session_state.saved_id = saved_id
-    st.session_state.open_id = saved_id
+    st.session_state.open_id = open_id
     st.session_state.deleted = deleted
     st.rerun()
 
 
 # This message appears in the corner, so it is seen from any part of the page
 if "admin_message" in st.session_state:
-    st.toast(st.session_state.pop("admin_message"), icon="✅", duration="long")
+    show_message(st.session_state.pop("admin_message"), icon="✅")
 
 # One click deletes, so keep the last deleted entry here until the next action
 if st.session_state.get("deleted"):
@@ -127,5 +124,3 @@ for company, group in sorted(groups.items(), key=lambda item: item[0].lower()):
     st.markdown(f"**{company}** ({len(group)} {'experience' if len(group) == 1 else 'experiences'})")
     for exp in group:
         show(exp)
-
-st.session_state.pop("saved_id", None)     # show the saved message only once
