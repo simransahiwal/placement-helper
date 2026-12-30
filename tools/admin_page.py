@@ -18,7 +18,7 @@ if not st.session_state.get("is_admin"):
             if hmac.compare_digest(password.encode(), st.secrets["ADMIN_PASSWORD"].encode()):
                 st.session_state.is_admin = True
                 st.rerun()
-            show_message("Wrong password.")
+            show_message("Wrong password.", "error")
     st.stop()
 
 if st.button("Log out", icon="🔒"):
@@ -37,9 +37,14 @@ def show(exp):
     names = sorted({other["company"] for other in approved if other["id"] != key})
     roles = sorted({other["role"] for other in approved if other["id"] != key})
     pending = exp["status"] == "pending"
-    is_open = pending or st.session_state.get("open_id") == key     # keep it open after saving
+    title = f"{exp['company']}, {exp['role']}, {exp['interview_date']}"
 
-    with st.expander(f"{exp['company']}, {exp['role']}, {exp['interview_date']}", expanded=is_open):
+    if st.session_state.get("saved_id") == key:       # just saved, show the message above its box
+        show_message(st.session_state.pop("admin_message", ""), "success")
+        del st.session_state.saved_id
+
+    # Waiting entries are open. Published ones are closed, and a new key closes them again after saving.
+    with st.expander(title, expanded=pending, key=f"box_{key}_{st.session_state.get('changes', 0)}"):
         if exp["ai_note"]:
             st.info(f"AI check: {exp['ai_note']}")
 
@@ -78,26 +83,26 @@ def show(exp):
                 exp["role"] = find_same(exp["role"], roles) or exp["role"]
                 with st.spinner("Saving, please wait..."):
                     get_search().publish(exp)
-                # After "Approve" the box closes. After "Save changes" it stays open.
-                finish(f"{exp['company']} is saved. Juniors can see it now.", open_id=None if pending else key)
+                finish(f"{exp['company']} is saved. Juniors can see it now.", saved_id=None if pending else key)
 
         if delete:
             get_search().delete(key)
-            finish(f"{exp['company']} is deleted. Deleted by mistake? Press Undo at the top.", deleted=exp)
+            finish(f"{exp['company']} is deleted. Deleted by mistake? Press Undo.", deleted=exp)
 
 
-def finish(message, open_id=None, deleted=None):
+def finish(message, saved_id=None, deleted=None):
     """Remember the message and the last deleted entry, then load the page again with the new data."""
     st.cache_data.clear()                  # show the change on the other pages right away
     st.session_state.admin_message = message
-    st.session_state.open_id = open_id
+    st.session_state.saved_id = saved_id
     st.session_state.deleted = deleted
+    st.session_state.changes = st.session_state.get("changes", 0) + 1
     st.rerun()
 
 
-# This message appears in the corner, so it is seen from any part of the page
-if "admin_message" in st.session_state:
-    show_message(st.session_state.pop("admin_message"), icon="✅")
+# After approve, delete or undo the message is here, above the next waiting entry
+if "admin_message" in st.session_state and st.session_state.get("saved_id") is None:
+    show_message(st.session_state.pop("admin_message"), "success")
 
 # One click deletes, so keep the last deleted entry here until the next action
 if st.session_state.get("deleted"):
