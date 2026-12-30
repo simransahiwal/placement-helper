@@ -30,6 +30,7 @@ def show(exp):
     """Show one experience with boxes to correct it, and buttons to publish or delete it."""
     key = exp["id"]
     names = sorted({other["company"] for other in approved if other["id"] != key})
+    roles = sorted({other["role"] for other in approved if other["id"] != key})
     pending = exp["status"] == "pending"
     is_open = pending or st.session_state.get("open_id") == key     # keep it open after saving
 
@@ -37,18 +38,20 @@ def show(exp):
         if exp["ai_note"]:
             st.info(f"AI check: {exp['ai_note']}")
 
-        # The same experience sent two times
-        repeat = find_repeat(exp, approved + [other for other in waiting if other["id"] < key]) if pending else None
-        if repeat:
-            st.warning(f"Almost the same as another entry: {repeat['company']}, {repeat['interview_date']}. "
-                       "If it is a repeat, delete this one.")
-
         # The same company with another name
         exp["company"] = st.text_input("Company", exp["company"], key=f"company_{key}").strip()
         similar = find_similar(exp["company"], names)
         if pending and similar and not find_same(exp["company"], names):
             st.warning(f"We already have {similar}. Is this the same company?")
             st.button(f"Yes, use {similar}", key=f"use_{key}", on_click=use_name, args=(key, similar))
+
+        exp["role"] = st.text_input("Role", exp["role"], key=f"role_{key}").strip()
+
+        # The same experience sent two times: same company, same role and almost the same words
+        repeat = find_repeat(exp, approved + [other for other in waiting if other["id"] < key]) if pending else None
+        if repeat:
+            st.warning(f"Almost the same as another entry: {repeat['company']}, {repeat['role']}, "
+                       f"{repeat['interview_date']}. If it is a repeat, delete this one.")
 
         exp["stages"] = [
             {"stage": item["stage"],
@@ -58,10 +61,12 @@ def show(exp):
         exp["all_rounds"] = st.checkbox("These are all the rounds", exp["all_rounds"], key=f"all_{key}")
 
         if st.button("Approve" if pending else "Save changes", type="primary", key=f"save_{key}"):
-            if exp["company"] == "" or any(item["text"] == "" for item in exp["stages"]):
-                st.warning("The company and every box need some text.")
+            if exp["company"] == "" or exp["role"] == "" or any(item["text"] == "" for item in exp["stages"]):
+                st.warning("Every box needs some text.")
             else:
+                # Use the same spelling as before, so the lists do not show one name two times
                 exp["company"] = find_same(exp["company"], names) or exp["company"]
+                exp["role"] = find_same(exp["role"], roles) or exp["role"]
                 with st.spinner("Saving, please wait..."):
                     get_search().publish(exp)
                 # After "Approve" the box closes. After "Save changes" it stays open.
