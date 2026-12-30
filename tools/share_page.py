@@ -2,7 +2,7 @@ from datetime import date
 
 import streamlit as st
 
-from connection import get_companies, get_search
+from connection import get_companies, get_experiences, get_search
 from duplicates import find_same
 from interview_search import private_details
 
@@ -93,6 +93,7 @@ if st.button("Submit", type="primary"):
                     st.warning("Many experiences are waiting to be checked. Please try again after a few days.")
                     st.stop()
                 get_search().submit(company, role, f"{month} {year}", stages, all_rounds)
+                get_experiences.clear()      # so the Admin page shows the new one right away
         except Exception as error:
             print("Could not save the experience:", error)
             st.error("I could not save it. Please try again in a minute.")
