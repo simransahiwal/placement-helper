@@ -20,3 +20,9 @@ def get_companies():
 @st.cache_data(ttl=600, show_spinner=False)
 def get_company_roles():
     return get_search().company_roles()
+
+
+# The Admin page uses this, so it does not ask the database again on every click
+@st.cache_data(ttl=600, show_spinner=False)
+def get_experiences(status):
+    return get_search().list_experiences(status)
