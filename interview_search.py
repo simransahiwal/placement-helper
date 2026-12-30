@@ -189,5 +189,10 @@ class InterviewSearch:
         prompt = ANSWER_PROMPT.format(no_answer=NO_ANSWER, context=context, question=question)
         result = self.writer.invoke(prompt)
         answer = result.answer if result.useful else NO_ANSWER
-        sources = [(i, row) for i, row in enumerate(found, start=1) if f"[{i}]" in answer]
+
+        # Show the experiences the answer points to, like [1]. If the AI forgot the numbers, use its own list.
+        used = [i for i in range(1, len(found) + 1) if f"[{i}]" in answer]
+        if not used and NO_ANSWER not in answer:
+            used = result.useful
+        sources = [(i, row) for i, row in enumerate(found, start=1) if i in used]
         return answer, sources
