@@ -5,6 +5,7 @@ import streamlit as st
 from connection import get_companies, get_experiences, get_search
 from duplicates import find_same
 from interview_search import private_details
+from messages import show_message
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
@@ -85,18 +86,18 @@ if st.button("Submit", type="primary"):
         problem = "Please write about the online test or at least one round."
 
     if problem:
-        st.warning(problem)
+        show_message(problem)
     else:
         try:
             with st.spinner("Saving your experience..."):
                 if len(get_search().list_experiences("pending")) >= MAX_PENDING:
-                    st.warning("Many experiences are waiting to be checked. Please try again after a few days.")
+                    show_message("Many experiences are waiting to be checked. Please try again after a few days.")
                     st.stop()
                 get_search().submit(company, role, f"{month} {year}", stages, all_rounds)
                 get_experiences.clear()      # so the Admin page shows the new one right away
         except Exception as error:
             print("Could not save the experience:", error)
-            st.error("I could not save it. Please try again in a minute.")
+            show_message("I could not save it. Please try again in a minute.")
             st.stop()
         st.session_state.shared = True
         st.rerun()
