@@ -1,5 +1,6 @@
 import streamlit as st
 
+from messages import show_message
 from scam_checker import ADVICE, check_message, is_supported, load_model
 from screenshot_reader import read_screenshot
 
@@ -48,9 +49,9 @@ def get_model():
 def check(message):
     """Check the message and remember the result, or show what is wrong with it."""
     if message.strip() == "":
-        st.warning("The message is empty. Please add some text first.")
+        show_message("The message is empty. Please add some text first.")
     elif not is_supported(message):
-        st.warning("I cannot read Hindi script yet. Please type the message in English letters, for example: aapka interview kal hai")
+        show_message("I cannot read Hindi script yet. Please type the message in English letters, for example: aapka interview kal hai")
     else:
         with st.spinner("Checking your message..."):
             answer, score, flags = check_message(message, *get_model())
