@@ -35,6 +35,10 @@ if (!window.pasteReady) {
 """
 
 
+# The answer is at the top, but the Check button is at the bottom, so move the page up
+SCROLL_UP = """<script>document.querySelector('[data-testid="stMain"]').scrollTo(0, 0);</script>"""
+
+
 # Load the model once, not on every click
 @st.cache_resource(show_spinner=False)
 def get_model():
@@ -106,6 +110,8 @@ def show_input():
 
 # ---------- Screen 2: show the answer ----------
 def show_result(result):
+    st.html(SCROLL_UP, unsafe_allow_javascript=True)
+
     if result["answer"] == "High risk":
         st.error("**High risk.** This looks like a scam. Do not pay or share anything.", icon="🚨")
     elif result["answer"] == "Be careful":
@@ -123,27 +129,4 @@ def show_result(result):
     st.subheader("Before you reply")
     st.markdown(
         "- Find this job on the company's own website.\n"
-        "- Contact the company using details from that website, not from this message.\n"
-        "- Already paid? Call **1930** or report it at [cybercrime.gov.in](https://cybercrime.gov.in)."
-    )
-
-    with st.expander("See the text I checked"):
-        st.text(result["message"])
-
-    if st.button("Check another message", type="primary"):
-        del st.session_state.result
-        st.rerun()
-
-
-st.title("Scam Checker")
-
-if "result" in st.session_state:
-    show_result(st.session_state.result)
-else:
-    show_input()
-
-st.divider()
-st.caption(
-    "For job and internship messages only, not bank, parcel or bill messages. This tool can be wrong. "
-    "It does not save your message or screenshot, but hide names and phone numbers before you add them."
-)
+        "- Contact the company
