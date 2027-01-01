@@ -25,7 +25,9 @@ if not st.session_state.get("is_admin"):
             show_message("Wrong password.", "error")
     st.stop()
 
-if st.button("Log out", icon="🔒"):
+# One row at the top: Log out, and Download backup on its right (added below, after the data is loaded)
+top = st.container(horizontal=True)
+if top.button("Log out", icon="🔒"):
     del st.session_state.is_admin
     st.rerun()
 
@@ -132,9 +134,9 @@ approved = get_experiences("approved")
 
 # Backup of everything in the database. "ignore" means the page does not load again after the click.
 if waiting or approved:
-    st.download_button("Download backup", make_backup(waiting + approved), icon="⬇️", mime="text/csv",
-                       file_name=f"placement_helper_backup_{date.today()}.csv", on_click="ignore")
-    st.caption("This file has every experience, also the ones that are waiting. Keep it private.")
+    top.download_button("Download backup", make_backup(waiting + approved), icon="⬇️", mime="text/csv",
+                        file_name=f"placement_helper_backup_{date.today()}.csv", on_click="ignore",
+                        help="Every experience, also the ones that are waiting. Keep this file private.")
 
 st.subheader(f"Waiting for approval ({len(waiting)})")
 for exp in waiting:
