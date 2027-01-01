@@ -11,7 +11,9 @@ from connection import get_experiences, get_search
 from duplicates import find_repeat, find_same, find_similar
 from messages import show_message
 
-st.title("Admin")
+# One row: the title on the left, the buttons on the right
+header = st.container(horizontal=True, vertical_alignment="center")
+header.title("Admin")
 
 # ---------- Password ----------
 if not st.session_state.get("is_admin"):
@@ -25,9 +27,8 @@ if not st.session_state.get("is_admin"):
             show_message("Wrong password.", "error")
     st.stop()
 
-# One row at the top: Log out, and Download backup on its right (added below, after the data is loaded)
-top = st.container(horizontal=True)
-if top.button("Log out", icon="🔒"):
+backup_place = header.empty()       # the backup button comes here, after the data is loaded
+if header.button("Log out", icon="🔒"):
     del st.session_state.is_admin
     st.rerun()
 
@@ -53,7 +54,9 @@ def show(exp):
     names = sorted({other["company"] for other in approved if other["id"] != key})
     roles = sorted({other["role"] for other in approved if other["id"] != key})
     pending = exp["status"] == "pending"
-    title = f"{exp['company']}, {exp['role']}, {exp['interview_date']}"
+    title = f"{exp['role']}, {exp['interview_date']}"
+    if pending:                                       # published ones already have the company name above them
+        title = f"{exp['company']}, {title}"
 
     if st.session_state.get("saved_id") == key:       # just saved, show the message above its box
         show_message(st.session_state.pop("admin_message", ""), "success")
@@ -123,9 +126,9 @@ if "admin_message" in st.session_state and st.session_state.get("saved_id") is N
 # One click deletes, so keep the last deleted entry here until the next action
 if st.session_state.get("deleted"):
     gone = st.session_state.deleted
-    with st.container(border=True, horizontal=True, vertical_alignment="center"):
-        st.write(f"Deleted: {gone['company']}, {gone['role']}")
-        if st.button("Undo", icon="↩️"):
+    with st.container(border=True, horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.write(f"🗑️ **{gone['company']}**, {gone['role']}")
+        if st.button("Undo", icon="↩️", type="primary"):
             get_search().restore(gone)
             finish(f"{gone['company']} is back. It is waiting for approval.")
 
@@ -134,20 +137,25 @@ approved = get_experiences("approved")
 
 # Backup of everything in the database. "ignore" means the page does not load again after the click.
 if waiting or approved:
-    top.download_button("Download backup", make_backup(waiting + approved), icon="⬇️", mime="text/csv",
-                        file_name=f"placement_helper_backup_{date.today()}.csv", on_click="ignore",
-                        help="Every experience, also the ones that are waiting. Keep this file private.")
+    backup_place.download_button(
+        "Backup", make_backup(waiting + approved), icon="⬇️", mime="text/csv",
+        file_name=f"placement_helper_backup_{date.today()}.csv", on_click="ignore",
+        help="Every experience, also the ones that are waiting. Keep this file private.",
+    )
 
 st.subheader(f"Waiting for approval ({len(waiting)})")
+if not waiting:
+    st.caption("Nothing is waiting right now.")
 for exp in waiting:
     show(exp)
 
-# All experiences of one company are shown together
+# One box for each company, with all its experiences inside
 st.subheader(f"Published ({len(approved)})")
 groups = {}
 for exp in approved:
     groups.setdefault(exp["company"], []).append(exp)
 for company, group in sorted(groups.items(), key=lambda item: item[0].lower()):
-    st.markdown(f"**{company}** ({len(group)} {'experience' if len(group) == 1 else 'experiences'})")
-    for exp in group:
-        show(exp)
+    with st.container(border=True):
+        st.markdown(f"**{company}**")
+        for exp in group:
+            show(exp)
