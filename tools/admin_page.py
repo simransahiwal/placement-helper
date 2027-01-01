@@ -1,5 +1,9 @@
+import csv
 import hmac
+import io
+import json
 import time
+from datetime import date
 
 import streamlit as st
 
@@ -24,6 +28,16 @@ if not st.session_state.get("is_admin"):
 if st.button("Log out", icon="🔒"):
     del st.session_state.is_admin
     st.rerun()
+
+
+def make_backup(rows):
+    """Turn all experiences into one CSV file. Excel and Google Sheets can open it."""
+    file = io.StringIO()
+    writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({**row, "stages": json.dumps(row["stages"], ensure_ascii=False)})
+    return file.getvalue().encode("utf-8-sig")     # utf-8-sig keeps Hindi letters correct in Excel
 
 
 def use_name(key, name):
@@ -115,6 +129,12 @@ if st.session_state.get("deleted"):
 
 waiting = get_experiences("pending")
 approved = get_experiences("approved")
+
+# Backup of everything in the database. "ignore" means the page does not load again after the click.
+if waiting or approved:
+    st.download_button("Download backup", make_backup(waiting + approved), icon="⬇️", mime="text/csv",
+                       file_name=f"placement_helper_backup_{date.today()}.csv", on_click="ignore")
+    st.caption("This file has every experience, also the ones that are waiting. Keep it private.")
 
 st.subheader(f"Waiting for approval ({len(waiting)})")
 for exp in waiting:
